@@ -4,7 +4,7 @@ namespace SonarSoftware\CustomerPortalFramework\Helpers;
 
 use Dotenv\Dotenv;
 use GuzzleHttp\Client;
-use GuzzleHttp\Exception\ClientException;
+use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Exception\TransferException;
 use SonarSoftware\CustomerPortalFramework\Exceptions\ApiException;
 
@@ -57,15 +57,9 @@ class HttpHelper
                 'json' => $array
             ]);
         }
-        catch (ClientException $e)
-        {
-            $textResponse = json_decode($e->getResponse()->getBody());
-            throw new ApiException($this->transformErrorToMessage($textResponse));
-        }
         catch (TransferException $e)
         {
-            $textResponse = json_decode($e->getResponse()->getBody());
-            throw new ApiException($this->transformErrorToMessage($textResponse));
+            throw $this->toApiException($e);
         }
 
         $body = json_decode($response->getBody());
@@ -93,15 +87,9 @@ class HttpHelper
                 ],
             ]);
         }
-        catch (ClientException $e)
-        {
-            $textResponse = json_decode($e->getResponse()->getBody());
-            throw new ApiException($this->transformErrorToMessage($textResponse));
-        }
         catch (TransferException $e)
         {
-            $textResponse = json_decode($e->getResponse()->getBody());
-            throw new ApiException($this->transformErrorToMessage($textResponse));
+            throw $this->toApiException($e);
         }
 
         $body = json_decode($response->getBody());
@@ -152,15 +140,9 @@ class HttpHelper
                 'json' => $array
             ]);
         }
-        catch (ClientException $e)
-        {
-            $textResponse = json_decode($e->getResponse()->getBody());
-            throw new ApiException($this->transformErrorToMessage($textResponse));
-        }
         catch (TransferException $e)
         {
-            $textResponse = json_decode($e->getResponse()->getBody());
-            throw new ApiException($this->transformErrorToMessage($textResponse));
+            throw $this->toApiException($e);
         }
 
         $body = json_decode($response->getBody());
@@ -187,15 +169,9 @@ class HttpHelper
                 ],
             ]);
         }
-        catch (ClientException $e)
-        {
-            $textResponse = json_decode($e->getResponse()->getBody());
-            throw new ApiException($this->transformErrorToMessage($textResponse));
-        }
         catch (TransferException $e)
         {
-            $textResponse = json_decode($e->getResponse()->getBody());
-            throw new ApiException($this->transformErrorToMessage($textResponse));
+            throw $this->toApiException($e);
         }
 
         $body = json_decode($response->getBody());
@@ -213,6 +189,34 @@ class HttpHelper
         $endpoint = ltrim($endpoint,"/");
         $endpoint = rtrim($endpoint,"/");
         return getenv('SONAR_URL') . "/api/v1/" . $endpoint;
+    }
+
+    /**
+     * Turn any failed request into an ApiException.
+     *
+     * A connection failure or a timeout has no response at all, and a response
+     * that did not come from Sonar itself (a proxy's error page, for example)
+     * is not the JSON error document Sonar sends. Neither can be read for an
+     * error message, so each gets a message of its own.
+     *
+     * @param TransferException $e
+     * @return ApiException
+     */
+    private function toApiException(TransferException $e)
+    {
+        $response = $e instanceof RequestException ? $e->getResponse() : null;
+        if ($response === null)
+        {
+            return new ApiException("The Sonar API could not be reached.");
+        }
+
+        $decoded = json_decode((string)$response->getBody());
+        if (!is_object($decoded) || !property_exists($decoded, "error") || !is_object($decoded->error) || !property_exists($decoded->error, "message"))
+        {
+            return new ApiException("The Sonar API returned an unexpected response (HTTP " . $response->getStatusCode() . ").");
+        }
+
+        return new ApiException((string)$this->transformErrorToMessage($decoded));
     }
 
     /**
