@@ -21,7 +21,7 @@
     "php": "^8.2",
     "vlucas/phpdotenv": "*",
     "guzzlehttp/guzzle": "^7.0",
-    "nesbot/carbon": "2.*",
+    "nesbot/carbon": "^2.0 || ^3.0",
     "ext-ctype": "*"
   },
   "autoload": {
