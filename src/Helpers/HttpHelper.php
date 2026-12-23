@@ -6,6 +6,7 @@ use Dotenv\Dotenv;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Exception\TransferException;
+use Psr\Http\Message\ResponseInterface;
 use SonarSoftware\CustomerPortalFramework\Exceptions\ApiException;
 use SonarSoftware\CustomerPortalFramework\Exceptions\NoResponseException;
 
@@ -80,9 +81,7 @@ class HttpHelper
             throw $this->toApiException($e);
         }
 
-        $body = json_decode($response->getBody());
-
-        return $body->data;
+        return $this->readData($response);
     }
 
     /**
@@ -107,9 +106,7 @@ class HttpHelper
             throw $this->toApiException($e);
         }
 
-        $body = json_decode($response->getBody());
-
-        return $body->data;
+        return $this->readData($response);
     }
 
     /**
@@ -159,9 +156,7 @@ class HttpHelper
             throw $this->toApiException($e);
         }
 
-        $body = json_decode($response->getBody());
-
-        return $body->data;
+        return $this->readData($response);
     }
 
     /**
@@ -187,7 +182,26 @@ class HttpHelper
             throw $this->toApiException($e);
         }
 
-        $body = json_decode($response->getBody());
+        return $this->readData($response);
+    }
+
+    /**
+     * Get the data out of a successful response.
+     *
+     * Sonar always sends a JSON document with a data property. Without one, the
+     * request may have been processed but its result is lost.
+     *
+     * @param ResponseInterface $response
+     * @return mixed
+     * @throws NoResponseException
+     */
+    private function readData(ResponseInterface $response)
+    {
+        $body = json_decode((string)$response->getBody());
+        if (!is_object($body) || !property_exists($body, "data"))
+        {
+            throw new NoResponseException("The Sonar API returned an unexpected response (HTTP " . $response->getStatusCode() . ").");
+        }
 
         return $body->data;
     }
