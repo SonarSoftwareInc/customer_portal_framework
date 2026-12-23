@@ -15,11 +15,12 @@ class Contract
      */
     public function __construct(array $values)
     {
+        // "Unsafe" makes the settings visible to getenv(), which this framework reads them with.
         if (file_exists(__DIR__ . '/../../../../../.env')) {
-            $dotenv = Dotenv::createImmutable(__DIR__ . '/../../../../../');
+            $dotenv = Dotenv::createUnsafeImmutable(__DIR__ . '/../../../../../');
             $this->loadDotEnv($dotenv);
         } else if (file_exists(__DIR__ . '/../.env')) {
-            $dotenv = Dotenv::createImmutable(__DIR__ . '/../');
+            $dotenv = Dotenv::createUnsafeImmutable(__DIR__ . '/../');
             $this->loadDotEnv($dotenv);
         }
 
@@ -228,8 +229,12 @@ class Contract
             {
                 continue;
             }
-            $function = ucwords(StringFormatter::camelCase($key));
-            call_user_func([$this, "set$function"], $value);
+            $function = "set" . ucwords(StringFormatter::camelCase($key));
+            // Sonar may add fields that this version does not know yet.
+            if (method_exists($this, $function))
+            {
+                $this->$function($value);
+            }
         }
     }
 }

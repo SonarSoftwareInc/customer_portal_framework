@@ -21,7 +21,8 @@ it('reads a contact', function () {
     expect($sonar->requests())->toBe(['GET /api/v1/accounts/9/contacts/5?page=1'])
         ->and($contact->getContactID())->toBe(5)
         ->and($contact->getAccountID())->toBe(9)
-        ->and($contact->getPhoneNumber(PhoneNumber::WORK)->getNumber())->toBe('6085550100');
+        ->and($contact->getPhoneNumber(PhoneNumber::WORK)->getNumber())->toBe('6085550100')
+        ->and($contact->getPhoneNumber(PhoneNumber::WORK)->getExtension())->toBe('12');
 });
 
 it('reads a contact without phone numbers', function () {

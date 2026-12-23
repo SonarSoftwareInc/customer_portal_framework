@@ -13,6 +13,16 @@ it('keys the subdivisions of any other country by name', function () {
     expect(subdivisions('AD'))->toHaveKey('Canillo', 'Canillo')->not->toHaveKey('02');
 });
 
+it('knows every country it lists', function () {
+    foreach (array_keys(countries()) as $country) {
+        expect(subdivisions($country))->toBeArray();
+    }
+});
+
+it('has no subdivisions for a country that has none', function () {
+    expect(subdivisions('GU'))->toBe([]);
+});
+
 it('refuses an unknown country', function () {
     expect(fn () => subdivisions('XX'))->toThrow(InvalidArgumentException::class, 'XX is not a valid country code.');
 });

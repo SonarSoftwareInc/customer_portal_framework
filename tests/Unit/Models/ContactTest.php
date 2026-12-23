@@ -64,7 +64,18 @@ it('changes a phone number', function () {
     $number->setType(PhoneNumber::WORK);
     $number->setExtension(' 3 ');
 
-    expect($number->getNumber())->toBe('6085550199')->and($number->getType())->toBe('work');
+    expect($number->getNumber())->toBe('6085550199')
+        ->and($number->getType())->toBe('work')
+        ->and($number->getExtension())->toBe('3');
+});
+
+it('allows a phone number without a number or an extension', function () {
+    $number = new PhoneNumber(['number' => null, 'type' => PhoneNumber::HOME, 'extension' => null]);
+    expect($number->getNumber())->toBe('')->and($number->getExtension())->toBe('');
+
+    $number->setNumber(null);
+    $number->setExtension(null);
+    expect($number->getNumber())->toBe('')->and($number->getExtension())->toBe('');
 });
 
 it('refuses a wrong phone number or type', function (Closure $change, string $message) {

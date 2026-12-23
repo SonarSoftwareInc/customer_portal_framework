@@ -46,6 +46,10 @@ it('leaves out what an unsigned contract does not have', function (mixed $nothin
         ->and($contract->getSignerIp())->toBeNull();
 })->with(['null' => [null], 'empty' => ['']]);
 
+it('ignores a field it does not know', function () {
+    expect((new Contract(['id' => 3, 'added_by_sonar_later' => 'x']))->getId())->toBe(3);
+});
+
 it('refuses wrong values', function (array $values, string $message) {
     expect(fn () => new Contract($values))->toThrow(InvalidArgumentException::class, $message);
 })->with([
