@@ -8,7 +8,7 @@ use SonarSoftware\CustomerPortalFramework\Models\CreditCard;
 use SonarSoftware\CustomerPortalFramework\Models\TokenizedCreditCard;
 
 // Card expiry depends on today's date.
-pest()->beforeEach(fn () => Carbon::setTestNow('2026-06-15 12:00:00'))
+pest()->beforeEach(fn () => Carbon::setTestNow('2026-06-15 12:00:00 UTC'))
     ->afterEach(fn () => Carbon::setTestNow())
     ->in('Unit');
 

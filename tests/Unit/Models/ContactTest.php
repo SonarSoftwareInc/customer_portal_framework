@@ -69,6 +69,20 @@ it('changes a phone number', function () {
         ->and($number->getExtension())->toBe('3');
 });
 
+it('sends the extension of a phone number, or null without one', function (array $extension, ?string $sent) {
+    $work = new PhoneNumber(['number' => '6085550100', 'type' => PhoneNumber::WORK] + $extension);
+    // As the portal does when a customer saves their profile.
+    $work->setNumber('6085550111');
+
+    expect((new Contact(['phone_numbers' => [$work]] + contactValues()))->getPhoneNumbersFormatted())
+        ->toBe(['work' => ['number' => '6085550111', 'extension' => $sent]]);
+})->with([
+    'an extension' => [['extension' => '12'], '12'],
+    'zero' => [['extension' => '0'], '0'],
+    'null' => [['extension' => null], null],
+    'not given' => [[], null],
+]);
+
 it('allows a phone number without a number or an extension', function () {
     $number = new PhoneNumber(['number' => null, 'type' => PhoneNumber::HOME, 'extension' => null]);
     expect($number->getNumber())->toBe('')->and($number->getExtension())->toBe('');

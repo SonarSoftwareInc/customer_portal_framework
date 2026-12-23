@@ -44,7 +44,7 @@ it('updates a contact and its password', function () {
         ->and($sonar->body(1))->toBe([
             'name' => 'Pat Doe',
             'email_address' => 'pat@example.com',
-            'phone_numbers' => ['work' => ['number' => '6085550100', 'extension' => null]],
+            'phone_numbers' => ['work' => ['number' => '6085550100', 'extension' => '12']],
         ])
         ->and($sonar->body(2))->toBe(['password' => 'pw']);
 });

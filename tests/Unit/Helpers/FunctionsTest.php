@@ -7,6 +7,7 @@ it('keys the subdivisions of the US, Canada and the UK by code', function (strin
 })->with([
     ['US', 'WI', 'Wisconsin'],
     ['CA', 'ON', 'Ontario'],
+    ['GB', 'ABE', 'Aberdeen City'],
 ]);
 
 it('keys the subdivisions of any other country by name', function () {
