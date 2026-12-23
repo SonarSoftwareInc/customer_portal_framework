@@ -18,10 +18,10 @@ class HttpHelper
     const TIMEOUT = 20;
 
     /**
-     * The same, for requests where Sonar may wait on a payment processor. Kept below nginx's default of 60 seconds, so
-     * the portal can still answer the customer.
+     * The same, for requests where Sonar may wait on a payment processor. Sonar gives some processors 90 seconds, so
+     * this is longer: giving up first would leave the customer not knowing about a payment that went through.
      */
-    const PAYMENT_TIMEOUT = 45;
+    const PAYMENT_TIMEOUT = 100;
 
     private $guzzle;
 
