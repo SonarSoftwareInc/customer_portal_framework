@@ -1,0 +1,56 @@
+name: tests
+
+# Needs no secrets, so it runs the same way for pull requests from forks.
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  pest:
+    name: Pest (PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3', '8.4']
+    steps:
+      - name: Check out code.
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install PHP.
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: curl, dom, mbstring
+          coverage: pcov
+
+      - name: Install dependencies.
+        uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
+
+      - name: Run Pest.
+        run: vendor/bin/pest --coverage --min=90
+
+  # One check that says whether every PHP version passed, to require in branch protection.
+  tests-passed:
+    name: Tests passed
+    if: always()
+    needs: [pest]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the test jobs.
+        env:
+          RESULT: ${{ needs.pest.result }}
+        run: test "$RESULT" = success

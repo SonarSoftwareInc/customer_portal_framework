@@ -23,6 +23,13 @@ and running `composer require sonarsoftwareinc/customer_portal_framework:{VERSIO
 ## Configuration
 Copy the `.env.example` file from inside the `src` directory to a new file called `.env`. Edit this file and set your Sonar installation URL, API username, and API password. The only permissions required for this library to function are account create, read, update, and delete, and ticket create, read, and update. It is strongly recommended that you create a dedicated account solely for the customer portal - *do not use your admin account!*
 
+## Running the tests
+```
+composer install
+composer test
+```
+The tests need the `curl`, `dom` and `mbstring` PHP extensions. They never contact a Sonar instance: `tests/Support/FakeSonar.php` answers every request. GitHub Actions runs them for every pull request, and fails if less than 90% of the lines are covered.
+
 ## Deploying Changes
 
 Once a PR has been merged into master, you must create a release with its title incremented (ex: `1.0.2 -> 1.0.3`).
