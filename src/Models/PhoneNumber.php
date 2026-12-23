@@ -49,7 +49,7 @@ class PhoneNumber
      */
     public function getExtension()
     {
-        return $this->getExtension();
+        return $this->extension;
     }
 
     /**
@@ -63,7 +63,7 @@ class PhoneNumber
         {
             throw new InvalidArgumentException("Number is not numeric.");
         }
-        $this->number = preg_replace('/\D/', '', $number);
+        $this->number = preg_replace('/\D/', '', (string)$number);
     }
 
     /**
@@ -87,7 +87,7 @@ class PhoneNumber
      */
     public function setExtension($extension)
     {
-        $this->extension = trim($extension);
+        $this->extension = trim((string)$extension);
     }
 
     /**
@@ -108,11 +108,11 @@ class PhoneNumber
             }
         }
 
-        $this->number = trim($values['number']);
+        $this->number = trim((string)$values['number']);
         $this->type = trim($values['type']);
         if (array_key_exists("extension",$values))
         {
-            $this->extension = trim($values['extension']);
+            $this->extension = trim((string)$values['extension']);
         }
     }
 }

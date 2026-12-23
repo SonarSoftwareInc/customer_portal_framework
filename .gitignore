@@ -4,3 +4,4 @@ vendor/*
 .hgignore
 composer.lock
 nbproject/*
+.phpunit.cache/

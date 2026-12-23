@@ -34,11 +34,12 @@ class HttpHelper
             'connect_timeout' => self::CONNECT_TIMEOUT,
             'timeout' => self::TIMEOUT,
         ]);
+        // "Unsafe" makes the settings visible to getenv(), which this framework reads them with.
         //This is to maintain backwards compatibility with the old file location.
         if (file_exists(__DIR__ . '/../../../../../.env')) {
-            $dotenv = Dotenv::createImmutable(__DIR__ . '/../../../../../');
+            $dotenv = Dotenv::createUnsafeImmutable(__DIR__ . '/../../../../../');
         } else if (file_exists(__DIR__ . '/../.env')) {
-            $dotenv = Dotenv::createImmutable(__DIR__ . '/../');
+            $dotenv = Dotenv::createUnsafeImmutable(__DIR__ . '/../');
         } else {
             //Just skip loading if no .env is present.
             return;

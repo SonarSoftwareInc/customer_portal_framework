@@ -265,6 +265,11 @@ function subdivisions($country)
     $subdivisions = json_decode(file_get_contents(__DIR__ . "/../resources/subdivisions.json"),true);
     if (!isset($subdivisions[$country]))
     {
+        if (isset(countries()[$country]))
+        {
+            // Guam and Bermuda, for example, have no subdivisions.
+            return [];
+        }
         throw new InvalidArgumentException($country . " is not a valid country code.");
     }
 

@@ -113,9 +113,11 @@ class Contact
         foreach ($this->phoneNumbers as $key => $phoneNumber)
         {
             if($phoneNumber->getNumber() != null) {
+                $extension = (string)$phoneNumber->getExtension();
                 $formattedArray[$key] = [
                     'number' => $phoneNumber->getNumber(),
-                    'extension' => null
+                    // Sonar removes the extension when this is null.
+                    'extension' => $extension === '' ? null : $extension
                 ];
             }
         }

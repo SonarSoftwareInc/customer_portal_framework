@@ -3,7 +3,6 @@
 namespace SonarSoftware\CustomerPortalFramework\Models;
 
 use InvalidArgumentException;
-use SonarSoftware\CustomerPortalFramework\Helpers\CreditCardType;
 use SonarSoftware\CustomerPortalFramework\Helpers\CreditCardValidator;
 
 class CreditCard
@@ -169,12 +168,7 @@ class CreditCard
             throw new InvalidArgumentException("The credit card number is not valid.");
         }
 
-        $cvv2 = $values['cvc'];
-        $cvv2 = $cardValidation['type'] === CreditCardType::AMEX ?
-            sprintf('%04d', $cvv2) :
-            sprintf('%03d', $cvv2);
-
-        if (CreditCardValidator::validCvc($cvv2, $cardValidation['type']) === false) {
+        if (CreditCardValidator::validCvc(trim((string)($values['cvc'] ?? '')), $cardValidation['type']) === false) {
             throw new InvalidArgumentException("The CVC is not valid.");
         }
 
