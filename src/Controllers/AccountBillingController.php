@@ -4,6 +4,7 @@ namespace SonarSoftware\CustomerPortalFramework\Controllers;
 
 use Exception;
 use SonarSoftware\CustomerPortalFramework\Exceptions\ApiException;
+use SonarSoftware\CustomerPortalFramework\Exceptions\NoResponseException;
 use SonarSoftware\CustomerPortalFramework\Helpers\CreditCardValidator;
 use SonarSoftware\CustomerPortalFramework\Helpers\HttpHelper;
 use SonarSoftware\CustomerPortalFramework\Models\BankAccount;
@@ -189,7 +190,7 @@ class AccountBillingController
      * Note: Return type varies based on saveAndMakeAuto flag:
      * - saveAndMakeAuto=true: Returns response from /transactions/payments endpoint
      * - saveAndMakeAuto=false: Returns response from /transactions/one_time_credit_card_payment endpoint
-     * On failure: Returns {success: false, message: string}
+     * On failure: Returns {success: false, message: string}, or throws a NoResponseException if the outcome is unknown
      *
      * @param $accountID - The account ID in Sonar
      * @param CreditCard $creditCard - A CreditCard object
@@ -215,6 +216,9 @@ class AccountBillingController
                     $payment_tracker_id
                 );
                 return $result;
+            } catch (NoResponseException $e) {
+                // The card may have been stored or charged, so this is not a failure.
+                throw $e;
             } catch (Exception $e) {
                 return (object)[
                     'success' => false,
@@ -238,7 +242,7 @@ class AccountBillingController
                 'cvc' => $creditCard->getCvc(),
                 'payment_tracker_id' => $payment_tracker_id,
                 'email_payment_receipt' => true,
-            ]);
+            ], HttpHelper::PAYMENT_TIMEOUT);
             return $result;
         }
     }
@@ -275,6 +279,9 @@ class AccountBillingController
                     $payment_tracker_id
                 );
                 return $result;
+            } catch (NoResponseException $e) {
+                // The card may have been stored or charged, so this is not a failure.
+                throw $e;
             } catch (Exception $e) {
                 return (object)[
                     'success' => false,
@@ -302,7 +309,8 @@ class AccountBillingController
                     'amount' => trim($amount),
                     'payment_tracker_id' => $payment_tracker_id,
                     'email_payment_receipt' => true,
-                ]
+                ],
+                HttpHelper::PAYMENT_TIMEOUT
             );
             return $result;
         }
@@ -324,7 +332,7 @@ class AccountBillingController
             'auto_apply' => true,
             'payment_tracker_id' => $payment_tracker_id,
             'email_payment_receipt' => true,
-        ]);
+        ], HttpHelper::PAYMENT_TIMEOUT);
     }
 
     /**
@@ -350,7 +358,7 @@ class AccountBillingController
             'country' => $creditCard->getCountry(),
             'cvc' => $creditCard->getCvc(),
             'auto' => (bool)$auto,
-        ]);
+        ], HttpHelper::PAYMENT_TIMEOUT);
     }
 
     /**
@@ -379,7 +387,7 @@ class AccountBillingController
             'country' => $creditCard->getCountry(),
             'name_on_account' => $creditCard->getName(),
             'card_type' => $creditCard->getCardType(),
-        ]);
+        ], HttpHelper::PAYMENT_TIMEOUT);
     }
 
     /**
@@ -405,7 +413,7 @@ class AccountBillingController
             'state' => isset($address['state']) ? $address['state'] : null,
             'zip' => isset($address['zip']) ? $address['zip'] : null,
             'country' => isset($address['country']) ? $address['country'] : null,
-        ]);
+        ], HttpHelper::PAYMENT_TIMEOUT);
     }
 
     /**
@@ -423,7 +431,7 @@ class AccountBillingController
             'amount' => number_format($amount, 2, ".", ""),
             'transaction_id' => trim($transactionID),
             'email_payment_receipt' => true,
-        ]);
+        ], HttpHelper::PAYMENT_TIMEOUT);
     }
 
     /*

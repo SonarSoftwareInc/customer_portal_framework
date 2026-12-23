@@ -7,9 +7,22 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Exception\TransferException;
 use SonarSoftware\CustomerPortalFramework\Exceptions\ApiException;
+use SonarSoftware\CustomerPortalFramework\Exceptions\NoResponseException;
 
 class HttpHelper
 {
+    /** Seconds to wait for a connection to Sonar. */
+    const CONNECT_TIMEOUT = 5;
+
+    /** Seconds a whole request may take, including the connection. */
+    const TIMEOUT = 20;
+
+    /**
+     * The same, for requests where Sonar may wait on a payment processor. Kept below nginx's default of 60 seconds, so
+     * the portal can still answer the customer.
+     */
+    const PAYMENT_TIMEOUT = 45;
+
     private $guzzle;
 
     /**
@@ -17,7 +30,10 @@ class HttpHelper
      */
     public function __construct()
     {
-        $this->guzzle = new Client();
+        $this->guzzle = new Client([
+            'connect_timeout' => self::CONNECT_TIMEOUT,
+            'timeout' => self::TIMEOUT,
+        ]);
         //This is to maintain backwards compatibility with the old file location.
         if (file_exists(__DIR__ . '/../../../../../.env')) {
             $dotenv = Dotenv::createImmutable(__DIR__ . '/../../../../../');
@@ -39,22 +55,23 @@ class HttpHelper
     /**
      * @param $endpoint
      * @param $array - Array of data to be JSON encoded
+     * @param int $timeout - Seconds the request may take
      * @return mixed
      * @throws ApiException
      */
-    public function post($endpoint, $array)
+    public function post($endpoint, $array, $timeout = self::TIMEOUT)
     {
         try {
             $response = $this->guzzle->post($this->cleanEndpoint($endpoint), [
                 'headers' => [
                     'Content-Type' => 'application/json; charset=utf-8',
-                    'timeout' => 20,
                 ],
                 'auth' => [
                     getenv("API_USERNAME"),
                     getenv("API_PASSWORD"),
                 ],
-                'json' => $array
+                'json' => $array,
+                'timeout' => $timeout,
             ]);
         }
         catch (TransferException $e)
@@ -78,9 +95,6 @@ class HttpHelper
         $page = intval($page);
         try {
             $response = $this->guzzle->get($this->cleanEndpoint($endpoint) . "?page=$page", [
-                'headers' => [
-                    'timeout' => 20,
-                ],
                 'auth' => [
                     getenv("API_USERNAME"),
                     getenv("API_PASSWORD"),
@@ -131,7 +145,6 @@ class HttpHelper
             $response = $this->guzzle->patch($this->cleanEndpoint($endpoint), [
                 'headers' => [
                     'Content-Type' => 'application/json; charset=utf-8',
-                    'timeout' => 20,
                 ],
                 'auth' => [
                     getenv("API_USERNAME"),
@@ -161,7 +174,6 @@ class HttpHelper
             $response = $this->guzzle->delete($this->cleanEndpoint($endpoint), [
                 'headers' => [
                     'Content-Type' => 'application/json; charset=utf-8',
-                    'timeout' => 20,
                 ],
                 'auth' => [
                     getenv("API_USERNAME"),
@@ -199,11 +211,21 @@ class HttpHelper
      * is not the JSON error document Sonar sends. Neither can be read for an
      * error message, so each gets a message of its own.
      *
+     * A request that was sent but not fully answered gets its own exception,
+     * because Sonar may have processed it.
+     *
      * @param TransferException $e
      * @return ApiException
      */
     private function toApiException(TransferException $e)
     {
+        $context = method_exists($e, 'getHandlerContext') ? $e->getHandlerContext() : [];
+        // curl sets errno when a transfer breaks off, and pretransfer_time once it is ready to send the request.
+        if (!empty($context['errno']) && !empty($context['pretransfer_time']))
+        {
+            return new NoResponseException("The Sonar API did not respond. The request may still have been processed.");
+        }
+
         $response = $e instanceof RequestException ? $e->getResponse() : null;
         if ($response === null)
         {
