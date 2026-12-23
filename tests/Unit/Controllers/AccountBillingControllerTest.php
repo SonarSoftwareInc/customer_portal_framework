@@ -1,5 +1,6 @@
 <?php
 
+use GuzzleHttp\Psr7\Response;
 use SonarSoftware\CustomerPortalFramework\Controllers\AccountBillingController;
 use SonarSoftware\CustomerPortalFramework\Exceptions\ApiException;
 use SonarSoftware\CustomerPortalFramework\Exceptions\NoResponseException;
@@ -138,15 +139,43 @@ it('says that the card was saved when only the payment is refused', function (Cl
     ]);
 })->with('save and pay');
 
-it('does not report a failure when the outcome is unknown', function (Closure $pay, string $path, array $responses) {
-    $billing = new AccountBillingController();
-    new FakeSonar($billing, ...$responses);
-
-    expect(fn () => $pay($billing))->toThrow(NoResponseException::class);
-})->with('save and pay')->with([
-    'saving the card' => [[timeout()]],
-    'paying' => [[FakeSonar::data(['id' => 7]), timeout()]],
+dataset('unknown outcomes', [
+    'timeout' => [timeout(), 'The Sonar API did not respond. The request may still have been processed.'],
+    'server error' => [FakeSonar::error(500, 'Something broke.'), 'Something broke.'],
+    'proxy error' => [new Response(502, [], '<html></html>'), 'The Sonar API returned an unexpected response (HTTP 502).'],
+    'unreadable success' => [new Response(200, [], ''), 'The Sonar API returned an unexpected response (HTTP 200).'],
 ]);
+
+it('does not pay when it is unknown whether the card was saved', function (Closure $pay, string $path, mixed $response, string $reason) {
+    $billing = new AccountBillingController();
+    $sonar = new FakeSonar($billing, $response, FakeSonar::data(['success' => true]));
+
+    expect(fn () => $pay($billing))->toThrow(
+        NoResponseException::class,
+        "Card with autopay storage outcome unknown, no payment attempted: $reason"
+    )->and($sonar->unusedResponses())->toBe(1);
+})->with('save and pay')->with('unknown outcomes');
+
+it('says that the card was saved when it is unknown whether the payment went through', function (Closure $pay, string $path, mixed $response, string $reason) {
+    $billing = new AccountBillingController();
+    new FakeSonar($billing, FakeSonar::data(['id' => 7]), $response);
+
+    expect(fn () => $pay($billing))->toThrow(
+        NoResponseException::class,
+        "Card with autopay stored but payment outcome unknown: $reason"
+    );
+})->with('save and pay')->with('unknown outcomes');
+
+it('says when the outcome of a one time payment is unknown', function (Closure $pay, mixed $response, string $reason) {
+    $billing = new AccountBillingController();
+    new FakeSonar($billing, $response);
+
+    expect(fn () => $pay($billing))->toThrow(NoResponseException::class, $reason);
+})->with([
+    'card' => fn (AccountBillingController $billing) => $billing->makeCreditCardPayment(9, creditCard(), 10),
+    'tokenized card' => fn (AccountBillingController $billing) => $billing->makeTokenizedCreditCardPayment(9, tokenizedCard(), 10),
+    'saved card' => fn (AccountBillingController $billing) => $billing->makePaymentUsingExistingPaymentMethod(9, 7, 10),
+])->with('unknown outcomes');
 
 it('saves a card', function () {
     $billing = new AccountBillingController();
