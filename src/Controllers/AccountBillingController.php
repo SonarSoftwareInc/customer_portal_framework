@@ -217,8 +217,14 @@ class AccountBillingController
                 );
                 return $result;
             } catch (NoResponseException $e) {
-                // The card may have been stored or charged, so this is not a failure.
-                throw $e;
+                // The card may have been stored or charged, so this is not a failure. Say which request was unanswered.
+                throw new NoResponseException(
+                    (isset($cardResult->id))
+                        ? "Card with autopay stored but payment outcome unknown: " . $e->getMessage()
+                        : "Card with autopay storage outcome unknown, no payment attempted: " . $e->getMessage(),
+                    $e->getCode(),
+                    $e
+                );
             } catch (Exception $e) {
                 return (object)[
                     'success' => false,
@@ -280,8 +286,14 @@ class AccountBillingController
                 );
                 return $result;
             } catch (NoResponseException $e) {
-                // The card may have been stored or charged, so this is not a failure.
-                throw $e;
+                // The card may have been stored or charged, so this is not a failure. Say which request was unanswered.
+                throw new NoResponseException(
+                    (isset($cardResult->id))
+                        ? "Card with autopay stored but payment outcome unknown: " . $e->getMessage()
+                        : "Card with autopay storage outcome unknown, no payment attempted: " . $e->getMessage(),
+                    $e->getCode(),
+                    $e
+                );
             } catch (Exception $e) {
                 return (object)[
                     'success' => false,
