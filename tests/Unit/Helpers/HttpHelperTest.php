@@ -131,3 +131,45 @@ it('says that Sonar could not be reached when the request was never sent', funct
             ->and($e->getMessage())->toBe('The Sonar API could not be reached.');
     });
 });
+
+it('says that a request answered with a server error may have been processed', function (string $method, Closure $send) {
+    $http = new HttpHelper();
+    new FakeSonar($http, FakeSonar::error(500, 'Something broke.'));
+
+    expect(fn () => $send($http))->toThrow(NoResponseException::class, 'Something broke.');
+})->with('request methods');
+
+it('says the same when the server error did not come from Sonar', function (int $status) {
+    $http = new HttpHelper();
+    new FakeSonar($http, new Response($status, [], '<html>Bad gateway</html>'));
+
+    expect(fn () => $http->post('things', []))->toThrow(
+        NoResponseException::class,
+        "The Sonar API returned an unexpected response (HTTP $status)."
+    );
+})->with([500, 502, 503, 504]);
+
+it('says that a request may have been processed when its success cannot be read', function (string $method, Closure $send) {
+    $http = new HttpHelper();
+    new FakeSonar($http, new Response(200, [], '<html>Welcome</html>'));
+
+    expect(fn () => $send($http))->toThrow(
+        NoResponseException::class,
+        'The Sonar API returned an unexpected response (HTTP 200).'
+    );
+})->with('request methods');
+
+it('cannot read a success without data', function (string $body) {
+    $http = new HttpHelper();
+    new FakeSonar($http, new Response(201, [], $body));
+
+    expect(fn () => $http->post('things', []))->toThrow(
+        NoResponseException::class,
+        'The Sonar API returned an unexpected response (HTTP 201).'
+    );
+})->with([
+    'empty' => '',
+    'cut off' => '{"data":{"id":',
+    'no data' => '{"id":7}',
+    'not an object' => '[1]',
+]);

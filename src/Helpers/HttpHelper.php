@@ -6,6 +6,7 @@ use Dotenv\Dotenv;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Exception\TransferException;
+use Psr\Http\Message\ResponseInterface;
 use SonarSoftware\CustomerPortalFramework\Exceptions\ApiException;
 use SonarSoftware\CustomerPortalFramework\Exceptions\NoResponseException;
 
@@ -80,9 +81,7 @@ class HttpHelper
             throw $this->toApiException($e);
         }
 
-        $body = json_decode($response->getBody());
-
-        return $body->data;
+        return $this->readData($response);
     }
 
     /**
@@ -107,9 +106,7 @@ class HttpHelper
             throw $this->toApiException($e);
         }
 
-        $body = json_decode($response->getBody());
-
-        return $body->data;
+        return $this->readData($response);
     }
 
     /**
@@ -159,9 +156,7 @@ class HttpHelper
             throw $this->toApiException($e);
         }
 
-        $body = json_decode($response->getBody());
-
-        return $body->data;
+        return $this->readData($response);
     }
 
     /**
@@ -187,7 +182,26 @@ class HttpHelper
             throw $this->toApiException($e);
         }
 
-        $body = json_decode($response->getBody());
+        return $this->readData($response);
+    }
+
+    /**
+     * Get the data out of a successful response.
+     *
+     * Sonar always sends a JSON document with a data property. Without one, the
+     * request may have been processed but its result is lost.
+     *
+     * @param ResponseInterface $response
+     * @return mixed
+     * @throws NoResponseException
+     */
+    private function readData(ResponseInterface $response)
+    {
+        $body = json_decode((string)$response->getBody());
+        if (!is_object($body) || !property_exists($body, "data"))
+        {
+            throw new NoResponseException("The Sonar API returned an unexpected response (HTTP " . $response->getStatusCode() . ").");
+        }
 
         return $body->data;
     }
@@ -212,8 +226,8 @@ class HttpHelper
      * is not the JSON error document Sonar sends. Neither can be read for an
      * error message, so each gets a message of its own.
      *
-     * A request that was sent but not fully answered gets its own exception,
-     * because Sonar may have processed it.
+     * A request that was sent but not fully answered, or that was answered with
+     * a 5xx, gets its own exception, because Sonar may have processed it.
      *
      * @param TransferException $e
      * @return ApiException
@@ -233,13 +247,16 @@ class HttpHelper
             return new ApiException("The Sonar API could not be reached.");
         }
 
+        // A 5xx can come from a proxy that lost Sonar mid-request, or from Sonar failing after it charged a card.
+        $exceptionClass = $response->getStatusCode() >= 500 ? NoResponseException::class : ApiException::class;
+
         $decoded = json_decode((string)$response->getBody());
         if (!is_object($decoded) || !property_exists($decoded, "error") || !is_object($decoded->error) || !property_exists($decoded->error, "message"))
         {
-            return new ApiException("The Sonar API returned an unexpected response (HTTP " . $response->getStatusCode() . ").");
+            return new $exceptionClass("The Sonar API returned an unexpected response (HTTP " . $response->getStatusCode() . ").");
         }
 
-        return new ApiException((string)$this->transformErrorToMessage($decoded));
+        return new $exceptionClass((string)$this->transformErrorToMessage($decoded));
     }
 
     /**
